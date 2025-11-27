@@ -1,0 +1,44 @@
+# prepare_github.ps1
+# Crea una carpeta `github_upload` y un archivo `ejercicios-dia-3.zip` listo para subir a GitHub
+try {
+    $root = $PSScriptRoot
+} catch {
+    $root = Split-Path -Parent $MyInvocation.MyCommand.Definition
+}
+
+$outDir = Join-Path $root 'github_upload'
+$zipFile = Join-Path $root 'ejercicios-dia-3.zip'
+
+Write-Host "Preparando carpeta de subida en: $outDir"
+
+if (Test-Path $outDir) {
+    Write-Host "Eliminando carpeta existente..."
+    Remove-Item -LiteralPath $outDir -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+New-Item -ItemType Directory -Path $outDir | Out-Null
+
+# Copiar directorios/archivos relevantes
+Write-Host "Copiando carpeta 'src'..."
+if (Test-Path (Join-Path $root 'src')) { Copy-Item -Path (Join-Path $root 'src') -Destination $outDir -Recurse -Force }
+
+Write-Host "Copiando README.md si existe..."
+if (Test-Path (Join-Path $root 'README.md')) { Copy-Item -Path (Join-Path $root 'README.md') -Destination $outDir -Force }
+
+Write-Host "Copiando .github si existe..."
+if (Test-Path (Join-Path $root '.github')) { Copy-Item -Path (Join-Path $root '.github') -Destination $outDir -Recurse -Force }
+
+Write-Host "Copiando otros archivos útiles (.gitignore, LICENSE) si existen..."
+foreach ($f in @('.gitignore','LICENSE','package.json')) {
+    if (Test-Path (Join-Path $root $f)) { Copy-Item -Path (Join-Path $root $f) -Destination $outDir -Force }
+}
+
+# Eliminar zip anterior si existe
+if (Test-Path $zipFile) { Remove-Item -LiteralPath $zipFile -Force -ErrorAction SilentlyContinue }
+
+Write-Host "Creando archivo ZIP: $zipFile"
+Compress-Archive -Path (Join-Path $outDir '*') -DestinationPath $zipFile -Force
+
+Write-Host "Hecho. Archivos preparados en: $outDir"
+Write-Host "ZIP creado en: $zipFile"
+Write-Host "Puedes subir el contenido de '$outDir' a GitHub o subir el ZIP directamente." 
